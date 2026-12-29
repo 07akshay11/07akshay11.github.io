@@ -4,11 +4,11 @@ const main = document.getElementById('main');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const byId = Object.fromEntries(D.apps.map(a => [a.id, a]));
 const WAYS = {
-  industry: ['By industry', 'category', 'Pick a sector and see what I built for it'],
-  domain: ['By domain', 'account_tree', 'Pick a business function, such as sales or logistics'],
-  company: ['By company', 'domain', 'Pick a client to see everything built for them']
+  industry: ['Industry', 'category', 'Pick a sector and see what I built for it'],
+  domain: ['Business area', 'account_tree', 'Pick a business function, such as sales or logistics'],
+  company: ['Company', 'domain', 'Pick a client to see everything built for them']
 };
-const HEAD = {industry: 'Choose an industry', domain: 'Choose a business domain', company: 'Choose a company'};
+const HEAD = {industry: 'Choose an industry', domain: 'Choose a business area', company: 'Choose a company'};
 
 document.body.insertAdjacentHTML('afterbegin', '<svg width="0" height="0" style="position:absolute" aria-hidden="true">' +
   Object.entries(D.icons).map(([n, p]) => `<symbol id="i-${n}" viewBox="0 -960 960 960"><path d="${p}"/></symbol>`).join('') + '</svg>');
@@ -147,30 +147,45 @@ ${msgs.map(([a, b, t], i) => {
 };
 
 const crumbs = parts => `<div class="crumb" role="navigation" aria-label="You are here">${parts.map((p, i) => i < parts.length - 1 ? `<a href="${p[1]}">${p[0]}</a>${icon('chevron_right')}` : `<span>${p[0]}</span>`).join('')}</div>`;
-const ways = m => `<div class="ways">${Object.entries(WAYS).map(([k, [t, ic, s]]) => `<a href="#${k}"${k === m ? ' aria-current="true"' : ''}>${icon(ic)}<b class="f">${t}</b><span>${s}</span></a>`).join('')}</div>`;
 const pad = h => `<section class="pad"><div class="in">${h}</div></section>`;
 
-const start = m => `<header class="pad night"><div class="in"><h1 tabindex="-1">Business apps I have built</h1><p class="lead">${D.apps.length} apps, each with its workflow diagram, its architecture and a full explanation. Choose how you want to look through them.</p>${ways(m)}</div></header>`;
-const groups = m => start(m) + (m ? pad(`<h2 id="list" tabindex="-1">${HEAD[m]}</h2><div class="tiles">${D.G[m].map(g => `<a class="tile" href="#${m}/${g[0]}">${icon(g[2])}<b class="f">${g[1]}</b><span>${g[3]}</span><em>${count(g[4].length, 'use case')}</em></a>`).join('')}</div>`) : '');
-const uses = (m, g) => pad(`${crumbs([['All apps', '#'], [WAYS[m][0], '#' + m], [g[1]]])}<h2 tabindex="-1">${g[1]}</h2><p class="lead">${g[3]}.</p>
-<div class="uses">${g[4].map(i => byId[i]).map(a => `<a class="use" href="#${m}/${g[0]}/${a.id}"><div><b class="f">${a.t}</b>${m === 'company' ? '' : `<em>${a.k === 'Ready-made solution' ? 'Ready-made solution' : a.x}</em>`}</div><p>${a.p[0]}</p>${icon('arrow_forward')}</a>`).join('')}</div>${g[0] === 'cement' || g[0] === 'adani-cement' ? chainBlock() : ''}`);
+const start = m => `<header class="pad night"><div class="in"><h1 tabindex="-1">Business apps I have built</h1><p class="lead">Open any app to see the need, what I built, my part and the workflow.</p><dl class="nums">${[[D.apps.length, 'apps'], ['240+', 'workflows'], ['14', 'clients'], ['20,000+', 'users']].map(([n, t]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join('')}</dl></div></header>`;
+const row = (h, a, who) => `<a class="use" href="${h}">${icon(a.ic)}<div><b class="f">${a.t}</b>${who ? `<em>${/^Other apps/.test(who) ? '' : who}</em>` : ''}<p>${a.sh}</p></div>${icon('chevron_right')}</a>`;
+const own = a => a.k === 'Ready-made solution' ? 'For ' + (/^[A-Z][a-z]/.test(a.x) ? a.x[0].toLowerCase() + a.x.slice(1) : a.x) : a.x;
+const OWN = ['zino', 'ready-made-solutions'];
+const tile = m => g => `<a class="tile${m === 'company' ? ' co' : ''}" href="#${m}/${g[0]}">${m === 'company' ? `<div class="plate">${D.logos[g[0]] ? `<img${g[0] === 'antrix' ? ' class="dk"' : ''} src="${D.logos[g[0]]}" alt="">` : icon(g[2])}</div>` : icon(g[2])}<b class="f">${g[1]}</b><span>${g[3]}</span><em>${count(g[4].length, 'app')}</em></a>`;
+const tiles = m => m === 'company' ? `<div class="tiles">${D.G[m].filter(g => !OWN.includes(g[0])).map(tile(m)).join('')}</div><h3 class="sub2">Also designed and built</h3><div class="tiles">${D.G[m].filter(g => OWN.includes(g[0])).map(tile(m)).join('')}</div>` : `<div class="tiles">${D.G[m].map(tile(m)).join('')}</div>`;
+const groups = m => start(m) + pad(`<div class="find"><div class="sw" role="group" aria-label="Show apps by">${Object.entries(WAYS).map(([k, [t]]) => `<a href="#${k}"${k === m ? ' aria-current="true"' : ''}>${t}</a>`).join('')}</div><label class="sb">${icon('search')}<input id="q" type="search" autocomplete="off" placeholder="Search: SAP, loan, warehouse" aria-label="Search the apps"></label></div><h2 class="vh" id="list" tabindex="-1">${HEAD[m]}</h2><div id="out" aria-live="polite">${tiles(m)}</div>`);
+const homeOf = {}; D.G.industry.forEach(g => g[4].forEach(i => homeOf[i] = g));
+const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const bag = Object.fromEntries(D.apps.map(a => { const area = D.G.domain.find(g => g[4].includes(a.id)); return [a.id, plain([a.t, a.x, a.sh, a.need, ...a.p, ...a.r, ...a.v.map(v => v[1]), ...a.y.map(v => v[1]), ...a.u, a.s || '', homeOf[a.id][1], area ? area[1] : '', ...a.w.flatMap(w => [w.n, ...w.L])].join(' '))]; }));
+const search = (q, m) => {
+  const w = plain(q).split(/\s+/).filter(Boolean), out = document.getElementById('out');
+  if (!w.length) { out.innerHTML = tiles(m); return; }
+  const hits = D.apps.filter(a => w.every(x => bag[a.id].includes(x))).sort((a, b) => w.every(x => plain(b.t).includes(x)) - w.every(x => plain(a.t).includes(x)));
+  out.innerHTML = hits.length ? `<p class="hit">${count(hits.length, 'app')} found</p><div class="uses">${hits.map(a => row(`#industry/${homeOf[a.id][0]}/${a.id}`, a, own(a))).join('')}</div>` : '<p class="hit">No app matches that. Try a shorter word, such as “order” or “vendor”.</p>';
+};
+const uses = (m, g) => pad(`${crumbs([['All apps', '#' + m], [g[1]]])}${m === 'company' && D.logos[g[0]] ? `<div class="plate top"><img${g[0] === 'antrix' ? ' class="dk"' : ''} src="${D.logos[g[0]]}" alt="${g[1]} logo"></div>` : ''}<h2 tabindex="-1">${g[1]}</h2><p class="lead">${g[3]}.</p>
+<div class="uses">${g[4].map(i => byId[i]).map(a => row(`#${m}/${g[0]}/${a.id}`, a, m === 'company' && a.k !== 'Ready-made solution' ? '' : own(a))).join('')}</div>${g[0] === 'cement' || g[0] === 'adani-cement' ? chainBlock() : ''}`);
 const key = w => {
   const has = k => w.N.some(n => n[4] === k);
   return `<div class="key"><span>Main path</span>${has('s') ? '<span class="s">Extra step</span>' : ''}${has('x') ? '<span class="x">Needs fixing</span>' : ''}${has('e') ? '<span class="e">Ends here</span>' : ''}</div>`;
 };
 const app = (m, g, a) => {
   const L = g[4], i = L.indexOf(a.id), go = (j, ic) => L[j] ? `<a class="btn" href="#${m}/${g[0]}/${L[j]}">${ic ? '' : icon('arrow_back')}${byId[L[j]].t}${ic ? icon('arrow_forward') : ''}</a>` : '<span></span>';
-  return pad(`${crumbs([['All apps', '#'], [WAYS[m][0], '#' + m], [g[1], `#${m}/${g[0]}`], [a.t]])}
-<h2 tabindex="-1">${a.t}</h2><h4 style="margin-top:10px">${a.k === 'Ready-made solution' ? 'Ready-made solution for ' + (/^[A-Z][a-z]/.test(a.x) ? a.x[0].toLowerCase() + a.x.slice(1) : a.x) : a.x}</h4>${a.z ? `<div class="stats">${a.z.map(z => `<p class="status">${icon(z[0])}${z[1]}</p>`).join('')}</div>` : ''}
-<div class="about"><div class="say">${a.p.map(p => `<p>${p}</p>`).join('')}${a.s ? `<h4 style="margin-top:20px">Screens and reports</h4><p>${a.s}.</p>` : ''}</div>${a.r.length ? `<div><h4>Rules built in</h4><ul>${a.r.map(r => `<li>${r}</li>`).join('')}</ul></div>` : ''}</div>
+  return pad(`${crumbs([['All apps', '#' + m], [g[1], `#${m}/${g[0]}`], [a.t]])}
+<div class="apph">${icon(a.ic)}<div><h2 tabindex="-1">${a.t}</h2><h4>${own(a)}</h4></div></div>${a.z ? `<div class="stats">${a.z.map(z => `<p class="status">${icon(z[0])}${z[1]}</p>`).join('')}</div>` : ''}
+<div class="trio"><div><h3>The need</h3><p>${a.need}</p></div><div><h3>What I built</h3><p>${a.say}</p></div><div><h3>My part</h3><p>${a.mine}</p></div></div>
+${a.res ? `<div class="resl">${icon('verified')}<p><b>Result${g[4].length > 1 && !/^Rebuilt/.test(a.res) ? ' of the whole programme' : ''}</b>${a.res}</p></div>` : ''}
 ${a.w.map(w => `<section class="wf"><h3>${a.w.length > 1 ? w.n + ' workflow' : 'Workflow'}</h3><div class="pane${w.W > 600 ? ' wide' : ''}" style="--d:${Math.max(400, Math.round(w.W * 1.1) + 48)}px"><div><div class="board night" tabindex="0" role="region" aria-label="Diagram">${workflow(w)}</div>${w.N.length > w.L.length ? key(w) : ''}</div><ol class="steps">${w.L.map((t, k) => `<li data-i="${k}"><span class="n">${k + 1}</span><div><b>${t}</b><p>${w.D[k]}</p></div></li>`).join('')}</ol></div></section>`).join('')}
-${appArch(a)}
+${a.r.length ? `<section class="wf rul"><h3>Rules built in</h3><ul>${a.r.map(r => `<li>${r}</li>`).join('')}</ul></section>` : ''}${a.more.length || a.s ? `<section class="wf"><h3>More about this app</h3><div class="more" style="margin-top:10px">${a.more.map(p => `<p>${p}</p>`).join('')}${a.s ? `<p><b>Screens and reports:</b> ${a.s}.</p>` : ''}</div></section>` : ''}
+<details class="arc"><summary>${icon('architecture')}<div><b>Architecture</b><span>For technical readers: solution, technical parts and interfaces</span></div>${icon('chevron_right')}</summary>${appArch(a)}</details>
 <div class="after">${go(i - 1)}${go(i + 1, 1)}</div>`);
 };
 const seq = (h, p, who, msgs) => `<section class="seq"><h4 class="f">${h}</h4><p>${p}</p><div class="board night" tabindex="0" role="region" aria-label="Diagram">${sequence(who, msgs, 'Sequence diagram, ' + h + ': ' + msgs.map(m => m[2]).join(', then '))}</div></section>`;
 const PIPE = [['table_rows', 'Request contract', 'Field names and types'], ['rule', 'Rules', 'Refuse bad data early'], ['code', 'Python step', 'Reads and writes data'], ['send', 'Publish', 'Calls SAP or a service'], ['reply', 'Response', 'JSON back to the app']];
 const pipe = l => `<ol class="pipe night">${l.map(([ic, t, d]) => `<li>${icon(ic)}<b>${t}</b><span>${d}</span></li>`).join('')}</ol>`;
-const VIEWS = [['solution', 'Solution'], ['technical', 'Technical'], ['integration', 'Integration'], ['data', 'Data'], ['security', 'Security'], ['deployment', 'Deployment'], ['decisions', 'Decisions']];
+const VIEWS = [['solution', 'Solution'], ['technical', 'Technical'], ['integration', 'Integration'], ['data', 'Data'], ['security', 'Security'], ['deployment', 'Deployment'], ['decisions', 'Decisions'], ['platform', 'Platform upgrade'], ['ai', 'AI']];
 const view = (id, t, p, body) => `<section class="view" id="v-${id}"><h3 tabindex="-1">${t}</h3><p class="lead sml">${p}</p>${body}</section>`;
 const appTag = (id, ic, t) => `<li><a href="#company/adani-cement/${id}">${icon(ic)}<span><b>${t}</b></span></a></li>`;
 const cap = (t, l) => `<div class="cap"><b>${t}</b><ul class="tags">${l.map(x => appTag(...x)).join('')}</ul></div>`;
@@ -202,7 +217,7 @@ const deployment = () => `<div class="deploy night"><div class="env">${node('Sha
 <div class="node many"><h4 class="f">App runtimes</h4><p>One per app, each with its own request database</p><div class="pods">${['Dealer', 'Retailer', 'Truck', 'Warehouse', 'Geography', 'and the rest'].map(x => `<div>${icon('deployed_code')}<b>${x}</b><span>Go runtime</span><span>MongoDB</span></div>`).join('')}</div></div>
 ${node('Integration host', 'Shared by all apps', [['api', 'Pipeline API', 'Go'], ['code', 'Step runner', 'Python'], ['schedule', 'Schedulers', 'Go and Python']])}
 ${node('Managed cloud services', 'Run by the cloud provider', [['database', 'PostgreSQL', 'Azure, master data'], ['folder', 'Object storage', 'Documents'], ['key', 'Key vault', 'Secrets']], 'cloud')}</div></div>`;
-const architecture = () => pad(`${crumbs([['All apps', '#'], ['Architecture']])}<h2 tabindex="-1">Solution and technical architecture</h2><p class="lead">The Adani Cement programme from seven points of view. Every app page has its own solution and technical architecture too.</p>
+const architecture = () => pad(`${crumbs([['All apps', '#'], ['Architecture']])}<h2 tabindex="-1">Solution and technical architecture</h2><p class="lead">The Adani Cement programme from seven points of view. The last two views cover the Zino platform: how it was rebuilt, and its AI features. Every app page has its own solution and technical architecture too.</p>
 <div class="views" role="group" aria-label="Architecture views">${VIEWS.map(([id, t]) => `<button type="button" data-v="${id}">${t}</button>`).join('')}</div>
 ${view('solution', 'Solution architecture', 'The full picture in layers. Users at the top, outside systems at the bottom. Select an app to open it.', `<div class="gap">${programme()}</div>`)}
 ${view('technical', 'Technical architecture', 'The running parts, what each is built with, and the numbered path of one request.', '<div class="gap">' + technical(D.REF, 'Technical architecture of the Adani Cement apps') + '</div>' + facts({'Per-app runtime': 'Each app runs on its own, so one can be changed or restarted without touching the others.', 'Thin apps': 'Apps never write to the master database themselves. A versioned service does it.', 'Two kinds of call': 'Live checks run while the user waits. Everything else runs after the stage is saved.'}))}
@@ -215,19 +230,26 @@ ${seq('Checking a document with AI', 'AI reads the document, an official source 
 ${view('data', 'Data architecture', 'New records and SAP changes reach the same master by two separate paths.', `<div class="gap">${dataView()}</div>` + table(['Store', 'Holds', 'Written by'], [['Request record', 'Form values, stage, every reply from another system', 'Workflow engine'], ['Staging tables', 'A new customer until SAP returns its code', 'Integration services'], ['Master tables', 'The approved customer, truck, plant and vendor data', 'Integration services and the IDoc scheduler'], ['Geography and roles', 'Places, sales areas, positions and who holds them', 'Geography app, through its services'], ['Logs', 'Activity timings, service runs, old and new values', 'Platform and integration services']]) + chainBlock())}
 ${view('security', 'Security architecture', 'Each request passes these controls in order.', pipe([['public', 'HTTPS', 'One public entry, through the proxy'], ['lock', 'Identity', 'Signed token, user session'], ['badge', 'Role by place', 'Who may open or act on a step'], ['rule', 'Service contract', 'Services refuse bad or unknown data'], ['history', 'Audit', 'User, time, old and new value']]) + facts({'Approver by place': 'A person approves only for the area their position covers. Delegation passes that right on for fixed dates.', 'Outside parties': 'Customers never sign in. They take part with a one-time code or a signing link.', Secrets: 'The platform reads its own passwords and keys from a cloud key vault.'}))}
 ${view('deployment', 'Deployment architecture', 'What runs where. Every app gets its own runtime; the rest is shared.', deployment())}
-${view('decisions', 'Main design decisions', 'What each choice gives, and what it costs.', table(['Decision', 'What it gives', 'What it costs'], [['Configure on a low-code platform', 'Forms, stages and approvals change without writing code', 'Bound to what the platform can do'], ['Keep integration logic in separate, versioned services', 'One service can serve many apps and change on its own', 'Two things to release instead of one'], ['Save in our database first, then send to SAP', 'No work is lost when SAP is down', 'Records can differ until the retry succeeds'], ['Stage new customers until SAP returns a code', 'The master holds only customers that exist in SAP', 'One more table to watch'], ['Find approvers from a role and place master', 'People can change without touching any app', 'Every app depends on that master being right'], ['Build freight as custom code', 'Heavy pricing and map work run fast', 'Needs developers to change']]))}`);
+${view('decisions', 'Main design decisions', 'What each choice gives, and what it costs.', table(['Decision', 'What it gives', 'What it costs'], [['Configure on a low-code platform', 'Forms, stages and approvals change without writing code', 'Bound to what the platform can do'], ['Keep integration logic in separate, versioned services', 'One service can serve many apps and change on its own', 'Two things to release instead of one'], ['Save in our database first, then send to SAP', 'No work is lost when SAP is down', 'Records can differ until the retry succeeds'], ['Stage new customers until SAP returns a code', 'The master holds only customers that exist in SAP', 'One more table to watch'], ['Find approvers from a role and place master', 'People can change without touching any app', 'Every app depends on that master being right'], ['Build freight as custom code', 'Heavy pricing and map work run fast', 'Needs developers to change']]))}
+${view('platform', 'Platform upgrade: Version 1 to Version 2', 'What was rebuilt inside the Zino platform, and what each part does now.', D.V2)}
+${view('ai', 'AI features of the Zino platform', 'What the platform offers to users, to the team that builds the apps, and to AI agents.', D.AI)}`);
 
 let first = true;
+let was = '';
 const route = () => {
   let [m, gi, ai] = decodeURIComponent(location.hash.slice(1)).split('/');
   if (m === 'app' && byId[gi]) { ai = gi; m = 'industry'; gi = D.G.industry.find(g => g[4].includes(ai))[0]; }
   const g = WAYS[m] && D.G[m].find(x => x[0] === gi), a = g && g[4].includes(ai) && byId[ai];
-  main.innerHTML = m === 'architecture' ? architecture() : a ? app(m, g, a) : g ? uses(m, g) : groups(WAYS[m] ? m : '');
+  main.innerHTML = m === 'architecture' ? architecture() : a ? app(m, g, a) : g ? uses(m, g) : groups(WAYS[m] ? m : 'industry');
   document.title = (a ? a.t : g ? g[1] : m === 'architecture' ? 'Architecture' : 'Business apps') + ' | Akshay Gaikwad';
-  document.querySelectorAll('nav [data-m]').forEach(n => n.dataset.m === m ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'));
-  const list = !g && document.getElementById('list');
-  if (list) list.scrollIntoView({behavior: calm || first ? 'instant' : 'smooth'}); else scrollTo({top: 0, behavior: 'instant'});
-  if (!first) (list || main.querySelector('h1,h2')).focus({preventScroll: true});
+  document.querySelectorAll('nav [data-m]').forEach(n => (n.dataset.m === 'architecture') === (m === 'architecture') ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'));
+  const here = m !== 'architecture' && !g ? 'start' : '', stay = here && was === here;
+  was = here;
+  const box = document.getElementById('q');
+  if (box) box.addEventListener('input', () => search(box.value, WAYS[m] ? m : 'industry'));
+  if (!stay) scrollTo({top: 0, behavior: 'instant'});
+  if (m === 'architecture' && gi) document.getElementById('v-' + gi)?.scrollIntoView({behavior: 'instant'});
+  if (!first) (stay ? main.querySelector('.sw [aria-current]') : main.querySelector('h1,h2')).focus({preventScroll: true});
   first = false;
 };
 // a step and its box light up together
