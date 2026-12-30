@@ -414,4 +414,8 @@ $('#road').insertAdjacentHTML('beforeend',[
 const road=$('#road'),fill=$('#fill'),stops=$$('.stop'),track=()=>{const m=innerHeight*.6,r=road.getBoundingClientRect();fill.style.transform=`scaleY(${Math.min(1,Math.max(0,(m-r.top)/r.height))})`;stops.forEach(s=>s.classList.toggle('past',s.getBoundingClientRect().top<m))};addEventListener('scroll',track,{passive:true});addEventListener('resize',track);track();
 const goIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('go');goIO.unobserve(e.target)}}),{threshold:.2});$$('.watch').forEach(e=>goIO.observe(e));
 $('#copy').onclick=e=>{const b=e.currentTarget,s=getSelection();s.selectAllChildren($('#mail'));let ok=false;try{ok=document.execCommand('copy')}catch{}if(ok){s.removeAllRanges();b.textContent='Copied';setTimeout(()=>b.textContent='Copy',2500)}else b.textContent='Selected'};
-}</script></body></html>
+}</script><script>window.goatcounter={path:p=>/apps\.html/.test(p)?p+location.hash:p};
+addEventListener('hashchange',()=>{if(/apps\.html/.test(location.pathname)&&window.goatcounter.count)setTimeout(()=>goatcounter.count(),50)});
+addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a||!window.goatcounter.count)return;const h=a.getAttribute('href'),n=/\.pdf$/.test(h)?'resume':/^mailto:/.test(h)?'email':/^tel:/.test(h)?'phone':/linkedin\.com/.test(h)?'linkedin':'';if(n)goatcounter.count({path:()=>'click-'+n,title:n+' clicked',event:true})});</script>
+<script data-goatcounter="https://akshay.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
