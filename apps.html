@@ -350,5 +350,13 @@ $('#copy').onclick=async e=>{try{await navigator.clipboard.writeText('akshayji96
 <script src="apps.js"></script><script>window.goatcounter={path:p=>/apps\.html/.test(p)?p+location.hash:p};
 addEventListener('hashchange',()=>{if(/apps\.html/.test(location.pathname)&&window.goatcounter.count)setTimeout(()=>goatcounter.count(),50)});
 addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a||!window.goatcounter.count)return;const h=a.getAttribute('href'),n=/\.pdf$/.test(h)?'resume':/^mailto:/.test(h)?'email':/^tel:/.test(h)?'phone':/linkedin\.com/.test(h)?'linkedin':'';if(n)goatcounter.count({path:()=>'click-'+n,title:n+' clicked',event:true})});</script>
+<script>(()=>{ // time on the site while the page is in front and in use, and the Home sections someone stops at for 2 seconds
+const S=[['fit','roles'],['team','team'],['wins','projects'],['more','big-projects'],['design','design'],['architecture','architecture'],['role','how-i-work'],['built','58-apps'],['v2','upgrade'],['ai','ai'],['career','career'],['skills','skills'],['contact','contact']].map(([i,n])=>({n,e:/apps\.html/.test(location.pathname)?null:document.getElementById(i),k:0})).filter(s=>s.e);
+const T=[[30,'30-sec'],[120,'2-min'],[300,'5-min']],mem=(k,v)=>{try{return v===undefined?sessionStorage.getItem(k):sessionStorage.setItem(k,v)}catch(e){return null}};
+let t=+mem('gc-t')||0,last=Date.now();['scroll','pointermove','pointerdown','keydown','touchstart'].forEach(k=>addEventListener(k,()=>{last=Date.now()},{passive:true}));
+const ev=(p,title)=>goatcounter.count({path:()=>p,title,event:true});
+setInterval(()=>{if(document.hidden||!window.goatcounter||!goatcounter.count||Date.now()-last>60000)return;
+t++;mem('gc-t',t);for(const [s,n] of T)if(t===s)ev('stayed-'+n,'Stayed '+n.replace('-',' ')+' or more');
+for(const s of S){if(s.k>1)continue;const r=s.e.getBoundingClientRect(),v=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);s.k=v>=Math.min(innerHeight,r.height)*.5?s.k+1:0;if(s.k===2)ev('reached-'+s.n,'Home: reached '+s.n)}},1000)})();</script>
 <script data-goatcounter="https://akshay.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
